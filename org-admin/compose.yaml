@@ -1,0 +1,13 @@
+services:
+  org-admin:
+    build: .
+    container_name: dms-org-admin
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1870:1870"
+    environment:
+      ORG_ADMIN_PASSWORD: ${ORG_ADMIN_PASSWORD:?defina ORG_ADMIN_PASSWORD}
+      ORG_ADMIN_SECRET: ${ORG_ADMIN_SECRET:-}
+      DMS_CONFIG: /dms/config
+    volumes:
+      - ../docker-data/dms/config:/dms/config

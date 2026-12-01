@@ -1,0 +1,193 @@
+:root {
+  --ink: #1a140c;
+  --paper: #efe4cc;
+  --slot: #f7f0de;
+  --rule: #c9b48a;
+  --brass: #8a6230;
+  --green: #1f4a38;
+  --green-ink: #e7f3ec;
+  --warn: #8a1f12;
+  --mute: #6a5c45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+body {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 47px,
+    rgba(26, 20, 12, 0.04) 47px,
+    rgba(26, 20, 12, 0.04) 48px
+  );
+}
+
+#app {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+h1,
+h2 {
+  font-family: Fraunces, serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 0.95;
+}
+
+h2 {
+  font-size: 1.35rem;
+}
+
+.plate {
+  border: 1px solid var(--ink);
+  background: var(--slot);
+  padding: 1.25rem 1.4rem;
+}
+
+.mast {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1.5rem;
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 1rem;
+}
+
+.mast p {
+  margin: 0.4rem 0 0;
+  color: var(--mute);
+  max-width: 42ch;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--green);
+  color: var(--green-ink);
+  border: 0;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+}
+
+button.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+button.danger {
+  background: var(--warn);
+  color: #fff7f2;
+}
+
+label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--mute);
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  background: #fffdf6;
+  border: 1px solid var(--ink);
+  padding: 0.5rem 0.6rem;
+}
+
+.grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.slots {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  border: 1px solid var(--ink);
+  background: #fffdf6;
+  padding: 0.85rem 1rem;
+}
+
+.slot b {
+  font-family: Fraunces, serif;
+  font-size: 1.15rem;
+}
+
+.slot .meta {
+  color: var(--mute);
+  font-size: 0.9rem;
+}
+
+.tag {
+  display: inline-block;
+  border: 1px solid var(--brass);
+  color: var(--brass);
+  padding: 0.05rem 0.4rem;
+  font-size: 0.75rem;
+  margin-right: 0.3rem;
+}
+
+.err {
+  color: var(--warn);
+  min-height: 1.2em;
+}
+
+.login {
+  max-width: 28rem;
+  margin: 12vh auto 0;
+}
+
+.login h1 {
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .two,
+  .mast,
+  .slot {
+    grid-template-columns: 1fr;
+  }
+}
