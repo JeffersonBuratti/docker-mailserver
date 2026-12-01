@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import sys
+import time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,6 +35,7 @@ class AppConfig:
         self.secret = secret.encode("utf-8")
         self.host = os.environ.get("ORG_ADMIN_HOST", "127.0.0.1")
         self.port = int(os.environ.get("ORG_ADMIN_PORT", "1870"))
+        self.public_base = os.environ.get("ORG_ADMIN_PUBLIC_BASE", "").rstrip("/")
         self.dms = DmsStore(config_dir)
         self.org = OrgStore(config_dir / "organization.json")
 
@@ -107,11 +109,50 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return _unsigned(morsel.value) == "ok"
 
+    def _cookie_path(self) -> str:
+        base = config().public_base
+        return f"{base}/" if base else "/"
+
     def _set_session(self) -> None:
-        self.send_header("Set-Cookie", f"org_admin={_sign('ok')}; HttpOnly; SameSite=Strict; Path=/")
+        self.send_header(
+            "Set-Cookie",
+            f"org_admin={_sign('ok')}; HttpOnly; SameSite=Lax; Path={self._cookie_path()}",
+        )
 
     def _clear_session(self) -> None:
-        self.send_header("Set-Cookie", "org_admin=; Max-Age=0; Path=/")
+        self.send_header("Set-Cookie", f"org_admin=; Max-Age=0; Path={self._cookie_path()}")
+
+    def _is_org_admin(self, email: str) -> bool:
+        person = config().org.load().people.get(email.strip().lower())
+        return person is not None and person.role == "admin"
+
+    def _sso(self, query: dict[str, list[str]]) -> None:
+        user = (query.get("u") or [""])[0].strip().lower()
+        exp_raw = (query.get("e") or [""])[0].strip()
+        sig = (query.get("s") or [""])[0].strip()
+        try:
+            exp = int(exp_raw)
+        except ValueError:
+            self._json(401, {"error": "SSO inválido"})
+            return
+        if not user or not sig or exp < int(time.time()):
+            self._json(401, {"error": "SSO inválido"})
+            return
+        expected = hmac.new(
+            config().secret, f"{user}:{exp}".encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected, sig):
+            self._json(401, {"error": "SSO inválido"})
+            return
+        if not self._is_org_admin(user):
+            self._json(403, {"error": "sem permissão de administração"})
+            return
+        location = (config().public_base or "") + "/"
+        self.send_response(302)
+        self._set_session()
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
@@ -130,6 +171,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             types = {".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8"}
             self._bytes(200, target.read_bytes(), types.get(target.suffix, "application/octet-stream"))
+            return
+        if path == "/sso":
+            self._sso(parse_qs(parsed.query))
             return
         if path == "/api/session":
             self._json(200, {"ok": self._cookie_ok()})

@@ -15,7 +15,8 @@ function esc(value) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
+  const url = path.startsWith("api/") ? path : path.replace(/^\/api\//, "api/");
+  const response = await fetch(url, {
     credentials: "same-origin",
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
@@ -86,7 +87,7 @@ function renderDesk(state, error = "") {
           <p>Caixas reais à esquerda. Alias é apelido, não login. Identidade é o nome no From.</p>
           <div>${domains}</div>
         </div>
-        <button class="ghost" id="logout">Sair</button>
+        ${window.self === window.top ? '<button class="ghost" id="logout">Sair</button>' : ""}
       </header>
       <p class="err">${esc(error)}</p>
       <section class="grid two">
@@ -146,10 +147,13 @@ function renderDesk(state, error = "") {
   `)
   );
 
-  app.querySelector("#logout").addEventListener("click", async () => {
-    await api("/api/logout", { method: "POST", body: "{}" });
-    renderLogin();
-  });
+  const logout = app.querySelector("#logout");
+  if (logout) {
+    logout.addEventListener("click", async () => {
+      await api("/api/logout", { method: "POST", body: "{}" });
+      renderLogin();
+    });
+  }
   bindForm("#org-name", "/api/organization", (fd) => ({ name: fd.get("name") }));
   bindForm("#org-domain", "/api/domains", (fd) => ({ domain: fd.get("domain") }));
   bindForm("#add-box", "/api/mailboxes", (fd) => ({

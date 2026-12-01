@@ -99,6 +99,55 @@ class AppTest(unittest.TestCase):
         self.assertIn("jefferson@example.com|{SHA512-CRYPT}$6$", accounts)
         self.assertIn("admin@example.com jefferson@example.com", virtual)
 
+    def test_sso_admin_sets_cookie(self) -> None:
+        cookie = self._login()
+        self._request("POST", "/api/organization", {"name": "Riellis"}, cookie)
+        self._request(
+            "POST",
+            "/api/mailboxes",
+            {
+                "email": "jefferson.buratti@example.com",
+                "password": "secret",
+                "display_name": "Jefferson Buratti",
+                "role": "admin",
+                "organization_label": "Riellis",
+            },
+            cookie,
+        )
+        exp = int(__import__("time").time()) + 120
+        user = "jefferson.buratti@example.com"
+        sig = __import__("hmac").new(
+            b"unit-test-secret", f"{user}:{exp}".encode("utf-8"), __import__("hashlib").sha256
+        ).hexdigest()
+        status, _data, set_cookie = self._request(
+            "GET", f"/sso?u={user}&e={exp}&s={sig}"
+        )
+        self.assertEqual(status, 302)
+        self.assertTrue(set_cookie.startswith("org_admin="))
+
+    def test_sso_rejects_member(self) -> None:
+        cookie = self._login()
+        self._request(
+            "POST",
+            "/api/mailboxes",
+            {
+                "email": "contato@example.com",
+                "password": "secret",
+                "display_name": "Contato",
+                "role": "member",
+                "organization_label": "Riellis",
+            },
+            cookie,
+        )
+        exp = int(__import__("time").time()) + 120
+        user = "contato@example.com"
+        sig = __import__("hmac").new(
+            b"unit-test-secret", f"{user}:{exp}".encode("utf-8"), __import__("hashlib").sha256
+        ).hexdigest()
+        status, data, _c = self._request("GET", f"/sso?u={user}&e={exp}&s={sig}")
+        self.assertEqual(status, 403)
+        self.assertEqual(data["error"], "sem permissão de administração")
+
 
 if __name__ == "__main__":
     unittest.main()
